@@ -1485,4 +1485,15 @@ html[data-suite=EAW] body header.suite-header .eaw-global-nav button{font-size:v
 }
 }
 
+@media screen{
+html[data-suite=EAW] body #eawHome .home-card>span{font-weight:400!important;}
+html[data-suite=EAW] body #eawHome .home-card .card-link{font-weight:600!important;}
+html[data-suite=EAW] body #eawHome .home-card .card-kicker{font-size:var(--type-caption)!important;font-weight:650!important;}
+@media(min-width:1001px){
+ html[data-suite=EAW] body :is(#eawHome,.shell,.custom-screen) .eaw-workspace-grid>.side.eaw-shared-panel{overflow:hidden!important;}
+ html[data-suite=EAW] body .eaw-shared-panel .eaw-summary-card{flex:1 1 0!important;min-height:0!important;overflow:auto!important;}
+ html[data-suite=EAW] body .eaw-shared-panel .eaw-next-steps{flex:none!important;}
+}
+}
+
 </style>
