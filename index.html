@@ -265,6 +265,13 @@ input,button,textarea,select{font-family:inherit} @media(max-width:900px){html,b
 <div class="printArea" id="printArea"><div class="printheader"><div><strong style="font-size:24px">Enterprise AI Workforce Blueprint</strong><div style="font-size:11px">EAW · Indicative deployment planning</div></div></div><div class="quote-meta" id="printCompany"></div><table class="printTable"><thead><tr><th>#</th><th>Agent</th><th>Industry / Department / Role</th><th>Primary category / Model</th><th>Complexity</th></tr></thead><tbody id="printRows"></tbody></table><div class="printTotals" id="printTotals"></div><div id="printCustom"></div><div class="arch-print" id="archPrint"></div><div class="printTerms" id="printTerms"></div></div>
 <script>
 const suiteStore=(()=>{const k='enterprise-ai-suite:'+document.documentElement.dataset.suite+':session:1';return {read(){try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch{return null}},write(v){try{sessionStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},clear(){try{sessionStorage.removeItem(k)}catch{}}}})();
+function resetSuiteForNextClient(){
+  window.suiteResetting=true;
+  suiteStore.clear();
+  history.replaceState({suite:'home'},'',location.pathname+location.search+'#home');
+  location.reload();
+}
+
 const suiteFields=root=>[...root.querySelectorAll('input,select,textarea')].map(e=>({v:e.value,c:e.checked||false}));
 function suiteFill(root,values){[...root.querySelectorAll('input,select,textarea')].forEach((e,i)=>{const x=values?.[i];if(!x)return;if(e.type==='checkbox'||e.type==='radio')e.checked=!!x.c;else if(e.type!=='file')e.value=x.v;});}
 function suiteSetMap(m,rows){m.clear();for(const [k,v] of rows||[])m.set(k,v)}
@@ -556,8 +563,8 @@ function suiteDialPicker(select,phone){if(!select||!phone||select.dataset.suiteD
 window.suiteRoutes=()=>['home','explore/department','explore/role','explore/industry','design','architect'];window.suiteSnapshot=()=>({view:suiteView(),selected:[...sel],category,tiers:[..._z7],models:[..._z6],query,opened:[...opened],custom:suiteCustom.get(),architect:suiteArchitect.get()});window.suiteRestore=s=>{sel.clear();(s.selected||[]).filter(id=>byId.has(id)).forEach(id=>sel.add(id));if(categoryOrder.includes(s.category))switchCategory(s.category);_z7=new Set(s.tiers||[]);_z6=new Set(s.models||[]);query=s.query||'';$('search').value=query;opened=new Set(s.opened||[groupNames[category][0]]);_z3($('tiers'),'tier',_z7);_z3($('models'),'model',_z6);suiteCustom.set(s.custom);suiteArchitect.set(s.architect);_z13()};suiteDialPicker($('suiteEawCode'),$('phone'));
 (()=>{let restoring=false,last='',scheduled=false;const tag=document.documentElement.dataset.suite;const key=()=>window.suiteView();const known=()=>window.suiteRoutes();const valid=r=>known().some(x=>x===r);const readRoute=()=>decodeURIComponent(location.hash.slice(1));
 function write(push){const r=key();if(!valid(r))return;if(location.hash.startsWith('#confirm='))return;try{const url='#'+r;if(location.hash!==url)history[push?'pushState':'replaceState']({suite:r},'',url)}catch{}last=r;}
-function persist(){if(restoring)return;suiteStore.write(window.suiteSnapshot());}
-function sync(){scheduled=false;if(restoring)return;if(key()!==last)write(true);persist();}
+function persist(){if(restoring||window.suiteResetting)return;suiteStore.write(window.suiteSnapshot());}
+function sync(){scheduled=false;if(restoring||window.suiteResetting)return;if(key()!==last)write(true);persist();}
 function queue(){if(!scheduled){scheduled=true;setTimeout(sync,0)}}
 function navigate(r){if(!valid(r))return;restoring=true;try{window.suiteOpenView(r);last=key();}finally{restoring=false}write(false);persist();}
 // Restore the working tab on refresh. A new independent tab has no session draft.
@@ -666,7 +673,7 @@ html[data-suite=EAW] #eawHome .eaw-process{grid-template-columns:1.35fr repeat(4
 #eawDirectStatus:empty{display:none!important;}#eawDirectStatus{color:#9b3412!important;}
 @media(max-width:480px){#eawLead{padding:15px!important;}#eawLeadFields .phone-input{grid-column:1/-1!important;}#eawLeadFields{gap:6px!important;}}
 @media print{#eawLead,#eawDirectResult{display:none!important;}}
-</style><dialog id="eawLead"><form autocomplete="off" id="eawDirectForm"><h2>Personalize your AI workforce blueprint</h2><p>Enter your company and contact details to continue.</p><div id="eawLeadFields"><label>Name *<input autocomplete="off" maxlength="120" name="contactName" required=""/></label><label>Designation *<input autocomplete="off" maxlength="120" name="designation" required=""/></label><label>Organization *<input autocomplete="off" maxlength="120" name="name" required=""/></label><div class="phone-input"><div id="earDialPanel"><label for="earDialInput">Country code *</label><input aria-autocomplete="list" aria-controls="earDialList" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" id="earDialInput" placeholder="Code" required="" role="combobox" type="text"/><input id="earDialRegion" type="hidden"/><ul aria-label="Country codes" hidden="" id="earDialList" role="listbox"></ul></div><label>Phone number *<input autocomplete="off" id="earNationalPhone" inputmode="tel" maxlength="24" name="national" required="" type="tel"/></label></div><label>Business email *<input autocomplete="off" maxlength="120" name="email" required="" type="email"/></label><label>Company website *<input autocomplete="off" maxlength="120" name="website" required=""/></label></div><label class="eaw-direct-consent"><input id="eawDirectConsent" required="" type="checkbox"/> I agree to send my contact details and selected AI workforce requirements to the EAW adviser and to store any generated blueprint. If I select Email PDF, I confirm that I control the business email entered and agree to receive the blueprint there.</label><p aria-live="polite" id="eawDirectStatus" role="status"></p><div class="eaw-direct-row"><button class="secondary" id="eawDirectCancel" type="button">Cancel</button><button id="eawDirectSubmit" type="submit">Download blueprint</button></div></form></dialog><dialog id="eawDirectResult"><h2 id="eawDirectTitle"></h2><p id="eawDirectMessage"></p><div class="eaw-direct-row"><button id="eawDirectOK" type="button">OK</button></div></dialog><script id="eaw-direct-actions">
+</style><dialog id="eawLead"><form autocomplete="off" id="eawDirectForm"><h2>Personalize your AI workforce blueprint</h2><p>Enter your company and contact details to continue.</p><div id="eawLeadFields"><label>Name *<input autocomplete="off" maxlength="120" name="contactName" required=""/></label><label>Designation *<input autocomplete="off" maxlength="120" name="designation" required=""/></label><label>Organization *<input autocomplete="off" maxlength="120" name="name" required=""/></label><div class="phone-input"><div id="earDialPanel"><label for="earDialInput">Country code *</label><input aria-autocomplete="list" aria-controls="earDialList" aria-expanded="false" aria-haspopup="listbox" autocomplete="off" id="earDialInput" placeholder="Code" required="" role="combobox" type="text"/><input id="earDialRegion" type="hidden"/><ul aria-label="Country codes" hidden="" id="earDialList" role="listbox"></ul></div><label>Phone number *<input autocomplete="off" id="earNationalPhone" inputmode="tel" maxlength="24" name="national" required="" type="tel"/></label></div><label>Business email *<input autocomplete="off" maxlength="120" name="email" required="" type="email"/></label><label>Company website *<input autocomplete="off" maxlength="120" name="website" required=""/></label></div><label class="eaw-direct-consent"><input id="eawDirectConsent" required="" type="checkbox"/> I accept that outputs are indicative and require validation. I have reviewed the inputs and consent to the adviser storing my details, inputs and report, and emailing it when requested. I control the business email entered.</label><p aria-live="polite" id="eawDirectStatus" role="status"></p><div class="eaw-direct-row"><button class="secondary" id="eawDirectCancel" type="button">Cancel</button><button id="eawDirectSubmit" type="submit">Download blueprint</button></div></form></dialog><dialog id="eawDirectResult"><h2 id="eawDirectTitle"></h2><p id="eawDirectMessage"></p><div class="eaw-direct-row"><button id="eawDirectOK" type="button">OK</button></div></dialog><script id="eaw-direct-actions">
 (()=>{
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -811,7 +818,9 @@ let mode='PDF',pending=false;connectDialPicker();
 $('modal').hidden=true;$('eawLinkDialog')?.remove();$('eawLeadNotice')?.remove();
 function open(action){if(pending)return;mode=action;status.textContent='';$('eawDirectConsent').checked=false;submit.textContent={CALL:'Continue to booking',PDF:'Download blueprint',EMAIL:'Request email blueprint'}[mode];dialog.showModal();}
 _zd=open;for(const [id,action] of [['pdf','PDF'],['strategy','CALL'],['emailBlueprint','EMAIL']])$(id).onclick=()=>open(action);
-$('eawDirectCancel').onclick=()=>dialog.close();$('eawDirectOK').onclick=()=>$('eawDirectResult').close();
+$('eawDirectCancel').onclick=()=>dialog.close();$('eawDirectOK').onclick=()=>{$('eawDirectResult').close();resetSuiteForNextClient();};
+$('eawDirectResult').addEventListener('cancel',event=>event.preventDefault());
+dialog.addEventListener('cancel',event=>{if(submit.disabled)event.preventDefault()});
 function result(title,message){dialog.close();$('eawDirectTitle').textContent=title;$('eawDirectMessage').textContent=message;$('eawDirectResult').showModal();}
 const EAW_CALENDAR='https://calendar.app.google/MKYasA5x9buBftnE6',EAW_LINKEDIN='https://www.linkedin.com/in/ranjith-karuppasamy/';
 function eawPdf_(entry,date,catalogue) {
@@ -1049,15 +1058,15 @@ form.onsubmit=async event=>{event.preventDefault();if(pending)return;status.text
  try{const u=new URL(/^https?:\/\//i.test(c.website)?c.website:'https://'+c.website);if(!['http:','https:'].includes(u.protocol)||!u.hostname.includes('.')||u.username||u.password)throw Error();c.website=u.href;}catch{status.textContent='Enter a valid company website.';return;}
  const agents=_z10(),custom=eawCustom(),scope=eawScope();if(mode!=='CALL'&&!agents.length&&!custom.length){status.textContent='Select at least one agent or save a custom agent brief first.';return;}
  if(_z0.has(c.email.split('@')[1]?.toLowerCase())){status.textContent='Enter a business email address.';return;}
- pending=true;submit.disabled=true;
+ pending=true;submit.disabled=true;status.textContent='';$('eawDirectCancel').disabled=true;form.setAttribute('aria-busy','true');
  try{const pdf=mode==='CALL'?null:blueprint(c,agents,custom,scope);const payload={action:mode,contact:c,agentIds:agents.map(a=>a.id),custom,scope,consent:true,trap:'',emailOwnership:mode==='EMAIL',providedRequestId:crypto.randomUUID()};if(JSON.stringify(payload).length>24000)throw Error('The workforce requirements exceed the request size limit. Reduce the selection or custom brief length.');
  if(mode==='CALL')window.open('https://calendar.app.google/MKYasA5x9buBftnE6','_blank','noopener,noreferrer');
  if(mode==='PDF')localDownload(pdf,c);
- status.textContent='Submitting your request…';await callDirect(payload);
+ await callDirect(payload);
  if(mode==='CALL')result('Continue in your calendar','The booking calendar opens in a separate tab. Choose a suitable time there.');
  else if(mode==='PDF')result('Blueprint downloaded','Your PDF download started and your request was submitted. Check your browser’s downloads.');
  else result('Email blueprint requested','Your request was submitted. Your report will be emailed to the business address you entered. Check your inbox and spam folder.');
- }catch(e){status.textContent=(mode==='PDF'?'PDF download started, but the online register could not be updated. ':mode==='CALL'?'Calendar opened, but the online register could not be updated. ':'Email delivery could not be completed. ')+(e.message||'Try again.');}finally{pending=false;submit.disabled=false;}
+ }catch(e){status.textContent=(mode==='PDF'?'PDF download started, but the online register could not be updated. ':mode==='CALL'?'Calendar opened, but the online register could not be updated. ':'Email delivery could not be completed. ')+(e.message||'Try again.');}finally{pending=false;submit.disabled=false;$('eawDirectCancel').disabled=false;form.removeAttribute('aria-busy');}
 };
 })();
 </script></body></html>
