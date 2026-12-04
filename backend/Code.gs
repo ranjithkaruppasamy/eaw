@@ -373,7 +373,7 @@ function eawPdf_(entry,date) {
   ]);
   text(L,y+12,'Recommended next step',14,navy,true);
   y=para(L,y+35,'Discuss the selected workforce and custom requirements in a strategy call. Confirm dependencies, accountable owners and an evidence-based pilot scope.')+12;
-  text(L,y,'Ranjith Karuppasamy  |  Fractional Chief AI & Growth Officer',10,navy,true);
+  text(L,y,'Ranjith Karuppasamy | ranjithbabak@gmail.com',10,navy,true);
   y+=16;button(L,y,352,'Book an AI Strategy Call',EAW_CALENDAR);button(L+362,y,B-362,'LinkedIn Profile',EAW_LINKEDIN,true);
   y+=65;text(L,y,'Basis and limitations',12,navy,true);
   para(L,y+17,'Catalogue entries come from the Enterprise AI Workforce registry. Organization and custom inputs come from the request. Review all assumptions before implementation.',B,9,13);
