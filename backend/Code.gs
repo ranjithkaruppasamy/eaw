@@ -174,7 +174,7 @@ function eawFulfill_(entry,id) {
     }
     if(entry.action==='EMAIL' && c.email.toLowerCase()!==admin){
       MailApp.sendEmail({to:c.email,replyTo:admin,name:'Ranjith Karuppasamy',subject:'Your Enterprise AI Workforce Report - '+c.name,
-        body:'Dear '+c.contactName+',\n\nYour personalized Enterprise AI Workforce Report is attached.\n\n'+summary+signature,attachments:[file]});
+        body:'Dear '+c.contactName+',\n\nYour personalized Enterprise AI Workforce Report is attached.\n\n'+summary+'\n\nBook an AI Strategy Call: '+EAW_CALENDAR+signature,attachments:[file]});
     }
     status(entry.action==='CALL'?'Booking link offered; notification sent':entry.action==='EMAIL'?'Report archived; client email and notification sent':'Report archived; notification sent');
     return {ok:true,id,...(entry.action==='CALL'?{calendar:EAW_CALENDAR}:entry.action==='EMAIL'?{emailed:true}:{pdf:Utilities.base64Encode(file.getBytes())})};
