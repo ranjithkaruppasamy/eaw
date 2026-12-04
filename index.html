@@ -813,23 +813,234 @@ function open(action){if(pending)return;mode=action;status.textContent='';$('eaw
 _zd=open;for(const [id,action] of [['pdf','PDF'],['strategy','CALL'],['emailBlueprint','EMAIL']])$(id).onclick=()=>open(action);
 $('eawDirectCancel').onclick=()=>dialog.close();$('eawDirectOK').onclick=()=>$('eawDirectResult').close();
 function result(title,message){dialog.close();$('eawDirectTitle').textContent=title;$('eawDirectMessage').textContent=message;$('eawDirectResult').showModal();}
-function blueprint(c,agents,briefs,scope){
- const width=595,height=842, pages=[];let page,y=0;
- const enc=x=>String(x??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[^\x20-\x7e]/g,' ').replace(/([\\()])/g,'\\$1');
- function txt(x,yy,str,size=10,bold=false){page.drawing.push(`BT /F${bold?2:1} ${size} Tf 0.10 0.19 0.34 rg ${x} ${height-yy} Td (${enc(str)}) Tj ET`)}
- function newPage(){page={drawing:[],links:[]};pages.push(page);page.drawing.push('0.11 0.18 0.35 rg 0 766 595 76 re f');page.drawing.push('BT /F2 19 Tf 1 1 1 rg 32 810 Td (Enterprise AI Workforce Blueprint) Tj ET');page.drawing.push('BT /F1 10 Tf 1 1 1 rg 32 790 Td (EAW | Indicative enterprise workforce planning) Tj ET');y=102;}
- function line(str,size=10,bold=false){const words=String(str??'').split(/\s+/);let row='';const max=Math.floor(525/(size*.53));const draw=()=>{if(y>795)newPage();txt(34,y,row,size,bold);y+=size+5;};for(const w of words){if(row&&(row+' '+w).length>max){draw();row=w}else row+=(row?' ':'')+w;}if(row)draw();}
- function heading(str){if(y>750)newPage();y+=12;line(str,13,true);}
- newPage();line('Prepared for: '+c.name,13,true);line(c.contactName+' | '+c.designation);line(c.email+' | '+c.phone);line(c.website);line('Issued: '+new Date().toLocaleString('en-GB'));heading('Blueprint summary');line(agents.length+' selected catalogue use cases | '+briefs.length+' custom agent briefs');
- if(agents.length){heading('Selected catalogue agents');for(const a of agents){if(y>730)newPage();line(a.id+' | '+a.name,11,true);line(a.category+' / '+a.sector+' | '+a.tier);line(a.desc);y+=4;}}
- for(const b of briefs){heading('Custom agent: '+b.name);for(const section of b.sections||[]){for(const row of String(section).split('\n'))if(row.trim())line(row);}}
- if(scope?.summary){heading('Organization scope');for(const row of scope.summary.split('\n'))line(row);for(const entity of scope.entities||[]){y+=5;for(const row of entity.split('\n'))line(row);}if(scope.assignments?.length){heading('Agent assignments');for(const [id,detail] of scope.assignments)line(id+' | '+detail);}}
- heading('Deployment considerations');line('Validate business value, scope, data readiness, integrations, access controls, cost and human oversight before deployment. Complexity is indicative. This is a planning blueprint, not a production-ready solution.');
- for(const [i,p] of pages.entries()){p.drawing.push(`BT /F1 9 Tf 0.3 0.4 0.5 rg 34 24 Td (EAW | Confidential planning document  -  Page ${i+1} of ${pages.length}) Tj ET`);}
- return assembleEarPdf_(pages,width,height,enc);
+const EAW_CALENDAR='https://calendar.app.google/MKYasA5x9buBftnE6',EAW_LINKEDIN='https://www.linkedin.com/in/ranjith-karuppasamy/';
+function eawPdf_(entry,date,catalogue) {
+  const W=595.2756,H=841.8898,L=43,R=552.2756,B=R-L;
+  const navy='#153565',dark='#10243b',blue='#2563eb',teal='#009990',ink='#172b44',muted='#506582',pale='#eaf1fa',light='#f4f7fb',rule='#c7d6eb',white='#ffffff';
+  const pages=[];
+  const c=entry.contact;
+  const agents=entry.ids.map(id=>({id,...catalogue[id]}));
+  const color=hex=>hex.slice(1).match(/../g).map(v=>(parseInt(v,16)/255).toFixed(4)).join(' ');
+  const clean=value=>String(value??'').replace(/[\u2010-\u2015]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[^\x20-\x7e\xa0-\xff\n]/g,'?');
+  const encode=value=>clean(value).replace(/[\\()]/g,'\\$&').replace(/[\xa0-\xff]/g,c=>'\\'+c.charCodeAt(0).toString(8));
+  const lines=(value,width,size)=>clean(value).split('\n').flatMap(paragraph=>{
+    const limit=Math.max(1,Math.floor(width/(size*.56)));
+    const words=paragraph.trim().split(/\s+/).flatMap(word=>word.length>limit?word.match(new RegExp('.{1,'+limit+'}','g')):[word]);
+    const result=[''];
+    for (const word of words) {
+      const last=result.length-1;
+      if (result[last] && result[last].length+word.length+1>limit) result.push(word);
+      else result[last]+=(result[last]?' ':'')+word;
+    }
+    return result;
+  });
+  let page;
+  function rect(x,y,w,h,fill) { page.drawing.push(color(fill)+' rg '+x+' '+(H-y-h)+' '+w+' '+h+' re f'); }
+  function line(x,y,x2,y2,stroke=rule,weight=1) {
+    page.drawing.push(color(stroke)+' RG '+weight+' w '+x+' '+(H-y)+' m '+x2+' '+(H-y2)+' l S');
+  }
+  function text(x,y,value,size=10,fill=ink,bold=false) {
+    page.drawing.push('BT /F'+(bold?2:1)+' '+size+' Tf '+color(fill)+' rg 1 0 0 1 '+x+' '+(H-y)+' Tm ('+encode(value)+') Tj ET');
+  }
+  function para(x,y,value,width=B,size=10,leading=14,fill=muted,bold=false) {
+    const wrapped=lines(value,width,size);
+    wrapped.forEach((s,i)=>text(x,y+i*leading,s,size,fill,bold));
+    return y+wrapped.length*leading;
+  }
+  function start(section,title,sub) {
+    page={drawing:[],links:[]}; pages.push(page);
+    if (!section) return;
+    rect(0,0,W,6,navy); text(L,36,'EAW  /  ENTERPRISE AI WORKFORCE',8,navy,true);
+    text(475,36,'CONFIDENTIAL',8,muted,true); line(L,46,R,46);
+    text(L,65,section,9,blue,true);
+    const y=para(L,98,title,B,25,29,navy,true)+2;
+    return para(L,y,sub,B,10,14)+15;
+  }
+  function callout(y,title,body,accent=blue) {
+    const h=39+lines(body,B-26,10).length*14;
+    rect(L,y,B,h,pale); rect(L,y,3,h,accent);
+    text(L+13,y+20,title,12,navy,true);
+    para(L+13,y+38,body,B-26);
+    return y+h+15;
+  }
+  function table(y,headers,widths,rows,size=9,leading=13,padding=13) {
+    rect(L,y,B,27,navy);
+    let x=L;
+    headers.forEach((v,i)=>{text(x+8,y+17,v,8,white,true);x+=widths[i]});
+    y+=27;
+    rows.forEach((row,index)=>{
+      const h=Math.max(27,...row.map((value,i)=>lines(value,widths[i]-16,size).length*leading+padding));
+      rect(L,y,B,h,index%2?white:light);
+      x=L;
+      row.forEach((value,i)=>{para(x+8,y+Math.min(16,padding+3),value,widths[i]-16,size,leading,i?ink:navy,!i);x+=widths[i]});
+      y+=h;line(L,y,R,y,rule,.55);
+    });
+    return y+16;
+  }
+  function button(x,y,w,label,url,secondary=false) {
+    rect(x,y,w,38,secondary?pale:navy);
+    text(x+13,y+24,label,11,secondary?navy:white,true);
+    page.links.push({x,y,w,h:38,url});
+  }
+  const counts=['Industry','Department','Role'].map(category=>agents.filter(a=>a.category===category).length);
+  start();
+  rect(0,0,W,H,dark);rect(0,0,W,14,blue);rect(0,14,10,H-14,teal);
+  for(let i=0;i<8;i++) line(360+i*17,50+i*7,595,193+i*7,'#2b4d6a',.6);
+  rect(L,58,56,30,navy);text(L+8,79,'EAW',17,white,true);text(113,77,'ENTERPRISE AI WORKFORCE',10,'#bcd4ed',true);
+  text(L,154,'CONFIDENTIAL CLIENT DELIVERABLE',10,'#75c5d7',true);
+  text(L,224,'Enterprise AI',43,white,true);text(L,270,'Workforce Blueprint',43,white,true);
+  para(L,320,'Group-wide opportunity portfolio and\nindicative deployment plan',B,20,25,'#bed4ee');
+  line(L,382,R,382,'#7995b2');text(L,408,'PREPARED FOR',9,'#75c5d7',true);
+  const coverY=para(L,440,c.name,B,24,29,white,true);
+  para(L,coverY+2,c.contactName+'  |  '+c.designation,B,12,15,'#bed4ee');
+  rect(L,592,B,103,'#1d3958');
+  [[agents.length,'Catalogue agents'],[entry.briefs.length,'Custom agent briefs'],[entry.scope.entities.length,'Operating companies']].forEach(([n,label],i)=>{
+    const x=L+15+170*i;if(i)line(x-12,612,x-12,676,'#7796b5');
+    text(x,638,String(n).padStart(2,'0'),30,white,true);text(x,665,label,10,'#bed4ee');
+  });
+  text(L,736,date.toUpperCase()+'  /  PERSONALIZED BLUEPRINT',10,'#bed4ee',true);
+  text(L,764,'Prepared by Ranjith Karuppasamy',12,white,true);
+  text(L,782,'Fractional Chief AI & Growth Officer',11,white);
+
+  let y=start('01 / EXECUTIVE SUMMARY','A controlled, value-led AI workforce','Selected opportunities for '+c.name+'. Confirm priorities and implementation scope during discovery.');
+  ['Industry specific','Department specific','Role specific','Custom agent'].forEach((label,i)=>{
+    const x=L+i*129;rect(x,y,122,83,light);
+    text(x+12,y+34,[...counts,entry.briefs.length][i],26,[blue,teal,'#734abd',navy][i],true);
+    text(x+12,y+58,label,10,navy,true);
+    text(x+12,y+73,['Sector workflows','Reusable capabilities','Role workflows','Tailored requirements'][i],8,muted);
+  });
+  y+=115;text(L,y,'Executive recommendation',14,navy,true);
+  y=para(L,y+21,'Validate the selected workflows against the organization’s priorities. Begin with a bounded pilot, with approved data sources, measurable success criteria and named process owners.')+20;
+  text(L,y,'Three priorities for leadership',14,navy,true);y+=24;
+  [['Validate the business case','Identify the outcome, baseline and process owner for each pilot candidate.'],['Improve operating discipline','Map the current workflow and agree how exceptions will be handled.'],['Build governance into delivery','Confirm data boundaries, approvals, audit evidence and accountability.']].forEach(([label,body],i)=>{
+    rect(L,y-11,29,29,pale);text(L+7,y+7,'0'+(i+1),10,navy,true);
+    text(L+43,y,label,11,navy,true);para(L+43,y+15,body,B-43,9,13);y+=50;
+  });
+  callout(y,'Decision requested','Authorize discovery and pilot design. Confirm process owners, system access and baseline KPIs before development.');
+
+  y=start('02 / ORGANIZATION & SCOPE','Organization and deployment scope','Organization profile and workforce inputs supplied with the request.');
+  y=table(y,['Profile','Submitted input'],[150,B-150],[
+    ['Organization',c.name],['Contact',c.contactName+' | '+c.designation],['Company website',c.website],
+    ['Business email / phone',c.email+' | '+c.phone],['Operating companies',String(entry.scope.entities.length)+' supplied']
+  ]);
+  if(entry.scope.summary || entry.scope.entities.length) {
+    text(L,y+10,'Deployment scope and ownership',13,navy,true);y+=31;
+    const scope=lines([entry.scope.summary,...entry.scope.entities].filter(Boolean).join('\n\n'),B-24,9);
+    while(scope.length) {
+      const count=Math.max(1,Math.floor((710-y)/13));
+      const block=scope.splice(0,count);
+      rect(L,y-12,B,block.length*13+15,light);
+      block.forEach((s,i)=>text(L+12,y+i*13,s,9,ink));y+=block.length*13+21;
+      if(scope.length)y=start('02 / ORGANIZATION & SCOPE','Deployment scope continued','Organization and operating company details supplied with the request.');
+    }
+  }
+  if(y>680)y=start('02 / ORGANIZATION & SCOPE','Counting and deployment','Planning assumptions for the selected workforce.');
+  callout(y,'Counting and deployment','Each master agent ID is counted once. Assignments describe candidate scope. Confirm deployed instances, licenses and environments during discovery.');
+
+  const batches=[];
+  let batch=[],budget=0;
+  for(const a of agents){
+    const row=[a.id+'\n'+a.category,a.name+'\n'+a.desc,entry.assignments[a.id]||'To confirm',a.tier+'\n'+(a.universal?'All models':a.models.join(', '))];
+    const h=Math.max(27,...row.map((part,i)=>lines(part,[72,236,100,B-408][i]-16,8.5).length*10+9));
+    if(batch.length && budget+h>570){batches.push(batch);batch=[];budget=0}
+    batch.push(row);budget+=h;
+  }
+  if(batch.length)batches.push(batch);
+  if(batches.length===1 && batches[0].length>12)batches.push(batches[0].splice(Math.ceil(batches[0].length/2)));
+  if(!batches.length)batches.push([]);
+  batches.forEach((rows,i)=>{
+    y=start('03 / RECOMMENDED AGENT PORTFOLIO','Agent register | '+(i+1)+' of '+batches.length,'Selected Enterprise AI Workforce catalogue entries and proposed scope.');
+    if(rows.length)y=table(y,['ID / category','Agent and proposed use','Scope','Complexity / model'],[72,236,100,B-408],rows,8.5,10,9);
+    else y=para(L,y,'This blueprint contains custom requirements.');
+    para(L,y+4,'Selection indicates an opportunity for discovery. Confirm feasibility, dependencies and deployment phase before implementation.',B,9);
+  });
+  const sectionNames=['Business objective','Triggers & workflow','Inputs & knowledge','Outputs & delivery','Integrations & tools','Storage & deployment','Security & governance','Implementation & acceptance'];
+  if(!entry.briefs.length){
+    y=start('04 / CUSTOM AGENT SPECIFICATION','Custom agent requirements','Custom specifications can be defined during discovery.');
+    callout(y,'Requirements to confirm','Identify any gaps in the catalogue shortlist and document the workflow, systems, security controls and pilot acceptance criteria.');
+  }
+  entry.briefs.forEach((brief,i)=>{
+    const label='C'+String(i+1).padStart(3,'0');
+    const items=brief.sections.flatMap((value,j)=>{
+      const wrapped=lines(value||'To confirm',325,9);
+      const result=[];
+      while(wrapped.length) result.push([String(j+1).padStart(2,'0'),sectionNames[j],wrapped.splice(0,17).join('\n')]);
+      return result;
+    });
+    let rows=[],used=0;
+    function printRows(continued){
+      const top=start('04 / CUSTOM AGENT SPECIFICATION',label+' | '+brief.name+(continued?' (continued)':''),'Requirements supplied with the request. Validate scope and overlap before development.');
+      table(top,['#','Requirements section','Proposed specification'],[33,129,B-162],rows);
+    }
+    let continued=false;
+    for(const row of items){
+      const h=Math.max(27,lines(row[2],B-178,9).length*13+13);
+      if(rows.length && used+h>490){printRows(continued);continued=true;rows=[];used=0}
+      rows.push(row);used+=h;
+    }
+    if(rows.length)printRows(continued);
+  });
+
+  y=start('05 / IMPLEMENTATION ROADMAP','A gated 90-day pilot-to-scale plan','Indicative sequence. Confirm timelines after reviewing access, resources and sponsor decisions.');
+  [
+    ['DAYS 01-30','Foundation & pilot','Confirm owners and baseline KPIs. Prepare approved knowledge sources and pilot a small set of bounded workflows.','Approve evaluation criteria and data access.',teal],
+    ['DAYS 31-60','Integration & expansion','Integrate approved systems. Validate handoffs, exceptions and human approvals before extending scope.','Approve integration tests and escalation paths.',blue],
+    ['DAYS 61-90','Controlled scale','Review monitoring, change controls, support ownership and rollback before expanding across teams.','Approve the risk assessment and operating model.','#734abd']
+  ].forEach(([days,title,body,gate,accent])=>{
+    rect(L,y,B,114,light);rect(L,y,3,114,accent);
+    text(L+13,y+18,days,9,accent,true);text(L+13,y+39,title,15,navy,true);
+    para(L+13,y+60,body,B-26,10,14);text(L+13,y+99,'Gate: '+gate,9,navy,true);y+=130;
+  });
+  callout(y,'Economic case','Establish baseline volumes, processing time and rework costs before estimating ROI. Confirm investment and licensing separately.');
+
+  y=start('06 / GOVERNANCE & NEXT STEPS','Decisions before deployment','Validate priorities, evidence, controls and implementation ownership.');
+  y=table(y,['Decision area','Required validation','Accountability'],[116,274,B-390],[
+    ['Data & access','Confirm data owners, approved sources, tenant boundaries, retention and region.','IT / data owners'],
+    ['Human oversight','Define approvals for financial, legal, regulatory, security and external actions.','Process owners / GRC'],
+    ['Quality & reliability','Test representative cases, missing data, wrong outputs and escalation paths.','AI lead / owners'],
+    ['Operating model','Confirm monitoring, incident ownership, change control, support and rollback.','COO / IT'],
+    ['Commercial case','Confirm baseline KPIs, value assumptions, integration effort and licensing.','CFO / sponsors']
+  ]);
+  text(L,y+12,'Recommended next step',14,navy,true);
+  y=para(L,y+35,'Discuss the selected workforce and custom requirements in a strategy call. Confirm dependencies, accountable owners and an evidence-based pilot scope.')+12;
+  text(L,y,'Ranjith Karuppasamy | ranjithbabak@gmail.com',10,navy,true);
+  y+=16;button(L,y,352,'Book an AI Strategy Call',EAW_CALENDAR);button(L+362,y,B-362,'LinkedIn Profile',EAW_LINKEDIN,true);
+  y+=65;text(L,y,'Basis and limitations',12,navy,true);
+  para(L,y+17,'Catalogue entries come from the Enterprise AI Workforce registry. Organization and custom inputs come from the request. Review all assumptions before implementation.',B,9,13);
+
+  const total=pages.length;
+  pages.forEach((p,i)=>{if(!i)return;page=p;line(L,793,R,793);text(L,813,'EAW  |  Confidential planning document',8,muted);text(511,813,String(i+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'),8,navy,true);});
+  return assembleEawPdf_(pages,W,H,encode);
 }
-function localDownload(pdf,c){const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='EAW_Blueprint_'+c.name.replace(/[^a-z0-9]+/gi,'_')+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);}
-function callDirect(payload){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).submitEawDirect(payload));}
+
+function assembleEawPdf_(pages,width,height,enc) {
+  const objects=['','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  const pageIds=[];
+  for (const page of pages) {
+    const stream=page.drawing.join('\n')+'\n';
+    const streamId=objects.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+    const links=page.links.map(({x,y,w,h,url})=>objects.push('<< /Type /Annot /Subtype /Link /Rect ['+x+' '+(height-y-h)+' '+(x+w)+' '+(height-y)+'] /Border [0 0 0] /A << /S /URI /URI ('+enc(url)+') >> >>')+' 0 R');
+    pageIds.push(objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+height+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R'+(links.length?' /Annots ['+links.join(' ')+']':'')+' >>')+' 0 R');
+  }
+  objects[0]='<< /Type /Catalog /Pages 2 0 R >>';
+  objects[1]='<< /Type /Pages /Count '+pages.length+' /Kids ['+pageIds.join(' ')+'] >>';
+  let pdf='%PDF-1.4\n';
+  const offsets=objects.map((object,i)=>{
+    const offset=pdf.length;
+    pdf+=(i+1)+' 0 obj\n'+object+'\nendobj\n';
+    return offset;
+  });
+  return pdf+'xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n'+offsets.map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')+
+    'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n';
+}
+
+function blueprint(c,agents,briefs,scope){return eawPdf_({contact:c,ids:agents.map(a=>a.id),briefs,scope,assignments:Object.fromEntries(scope.assignments||[])},new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Dubai',day:'2-digit',month:'long',year:'numeric'}),Object.fromEntries(agents.map(a=>[a.id,a])));}
+function localDownload(pdf,c){const url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='EAW Report - '+c.name.replace(/[\\/:*?"<>|\r\n]/g,' ').trim()+' - '+new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);}
+async function callDirect(payload){
+ const body=new URLSearchParams({'entry.1278277093':JSON.stringify(payload)});
+ await fetch('https://docs.google.com/forms/d/e/1FAIpQLSeyS0mVcd35RwlDaOpYWl6hwSe8YWhv67PDfDK7J0_10EN-_Q/formResponse',{method:'POST',mode:'no-cors',credentials:'omit',body});
+ return {ok:true};
+}
 form.onsubmit=async event=>{event.preventDefault();if(pending)return;status.textContent='';
  const fields=Object.fromEntries(new FormData(form));const chosen=dialOptions.find(x=>x.region===$('earDialRegion').value);const national=String(fields.national||'').replace(/[ ()-]/g,'');
  if(!chosen||!/^\d{4,14}$/.test(national)||chosen.code.length-1+national.length>15){status.textContent='Select a country code and enter a valid national phone number.';return;}
@@ -837,16 +1048,15 @@ form.onsubmit=async event=>{event.preventDefault();if(pending)return;status.text
  if(Object.values(c).some(v=>!v)){status.textContent='Complete all six fields.';return;}
  try{const u=new URL(/^https?:\/\//i.test(c.website)?c.website:'https://'+c.website);if(!['http:','https:'].includes(u.protocol)||!u.hostname.includes('.')||u.username||u.password)throw Error();c.website=u.href;}catch{status.textContent='Enter a valid company website.';return;}
  const agents=_z10(),custom=eawCustom(),scope=eawScope();if(mode!=='CALL'&&!agents.length&&!custom.length){status.textContent='Select at least one agent or save a custom agent brief first.';return;}
- const connected=!!window.google?.script?.run;
- if(mode==='EMAIL'&&!connected){status.textContent='Automatic email delivery requires the updated hosted EAW integration. Download the PDF in this local version.';return;}
+ if(_z0.has(c.email.split('@')[1]?.toLowerCase())){status.textContent='Enter a business email address.';return;}
  pending=true;submit.disabled=true;
- try{const pdf=mode==='CALL'?null:blueprint(c,agents,custom,scope);const payload={action:mode,contact:c,agentIds:agents.map(a=>a.id),agents:agents.map(a=>({id:a.id,name:a.name,category:a.category,sector:a.sector,tier:a.tier,desc:a.desc})),custom,scope,consent:true};
+ try{const pdf=mode==='CALL'?null:blueprint(c,agents,custom,scope);const payload={action:mode,contact:c,agentIds:agents.map(a=>a.id),custom,scope,consent:true,trap:'',emailOwnership:mode==='EMAIL',providedRequestId:crypto.randomUUID()};if(JSON.stringify(payload).length>24000)throw Error('The workforce requirements exceed the request size limit. Reduce the selection or custom brief length.');
  if(mode==='CALL')window.open('https://calendar.app.google/MKYasA5x9buBftnE6','_blank','noopener,noreferrer');
  if(mode==='PDF')localDownload(pdf,c);
- if(connected){status.textContent='Submitting your request…';const r=await callDirect(payload);if(!r?.ok)throw Error(r?.message||'The request could not be saved.');}
+ status.textContent='Submitting your request…';await callDirect(payload);
  if(mode==='CALL')result('Continue in your calendar','The booking calendar opens in a separate tab. Choose a suitable time there.');
- else if(mode==='PDF')result('Blueprint downloaded',connected?'Your PDF download started. Check your browser’s downloads.':'Your PDF download started. This local version has not submitted your contact details to the online register.');
- else result('Email blueprint requested','Your blueprint was sent to the business email you entered. Check your inbox and spam folder.');
+ else if(mode==='PDF')result('Blueprint downloaded','Your PDF download started and your request was submitted. Check your browser’s downloads.');
+ else result('Email blueprint requested','Your request was submitted. Your report will be emailed to the business address you entered. Check your inbox and spam folder.');
  }catch(e){status.textContent=(mode==='PDF'?'PDF download started, but the online register could not be updated. ':mode==='CALL'?'Calendar opened, but the online register could not be updated. ':'Email delivery could not be completed. ')+(e.message||'Try again.');}finally{pending=false;submit.disabled=false;}
 };
 })();
