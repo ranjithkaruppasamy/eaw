@@ -1496,4 +1496,11 @@ html[data-suite=EAW] body #eawHome .home-card .card-kicker{font-size:var(--type-
 }
 }
 
+@media screen and (max-width:600px){
+html[data-suite=EAW] body header.suite-header .eaw-global-nav{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;
+}
+html[data-suite=EAW] body header.suite-header .eaw-global-nav button{width:100%!important;min-width:0!important;min-height:44px!important;}
+}
+
 </style>
