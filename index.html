@@ -1510,4 +1510,17 @@ html[data-suite] body :is(#lead,#eawLead) #earDialPanel>label{
 html[data-suite] body :is(#lead,#eawLead,#earConfirmation,#eawDirectResult) button{min-height:44px!important;}
 }
 
+@media screen and (max-width:1000px){
+html[data-suite=EAW] body :is(#customScreen,#architectScreen) .eaw-inner-layout{
+ display:flex!important;flex-direction:column!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:10px!important;
+}
+html[data-suite=EAW] body #customScreen .eaw-inner-layout .custom-nav{display:none!important;}
+html[data-suite=EAW] body :is(#customScreen,#architectScreen) .eaw-inner-layout .custom-main,
+html[data-suite=EAW] body #architectScreen .eaw-inner-layout .arch-side{
+ width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;position:static!important;max-height:none!important;overflow:visible!important;
+}
+html[data-suite=EAW] body #architectScreen .eaw-inner-layout .custom-main{order:0!important;}
+html[data-suite=EAW] body #architectScreen .eaw-inner-layout .arch-side{order:1!important;}
+}
+
 </style>
