@@ -1523,4 +1523,11 @@ html[data-suite=EAW] body #architectScreen .eaw-inner-layout .custom-main{order:
 html[data-suite=EAW] body #architectScreen .eaw-inner-layout .arch-side{order:1!important;}
 }
 
+@media screen{
+html[data-suite] body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){
+ font-weight:400!important;letter-spacing:0!important;
+}
+html[data-suite] body :is(input,textarea)::placeholder{font-weight:400!important;letter-spacing:0!important;}
+}
+
 </style>
