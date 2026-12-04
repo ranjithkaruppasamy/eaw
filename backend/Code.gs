@@ -157,7 +157,7 @@ function eawFulfill_(entry,id) {
     const agentRows=entry.ids.map(agentId=>{const a=EAW_CATALOGUE[agentId];return agentId+' | '+a.name+' | '+a.category+' | '+a.tier;});
     const summary=['EAW workforce summary',entry.ids.length+' catalogue agents | '+entry.briefs.length+' custom agent briefs | '+entry.scope.entities.length+' operating companies',...agentRows,...entry.briefs.map(b=>'Custom: '+b.name),entry.scope.summary,...entry.scope.entities,...Object.entries(entry.assignments).map(([agentId,detail])=>agentId+': '+detail)].filter(Boolean).join('\n');
     const details=['New EAW entry: '+EAW_ACTIONS[entry.action],'Request ID: '+id,'Submitted: '+Utilities.formatDate(now,'Asia/Dubai','yyyy-MM-dd HH:mm:ss')+' (Dubai)','Name: '+c.contactName,'Designation: '+c.designation,'Company: '+c.name,'Email: '+c.email,'Phone: '+c.phone,'Website: '+c.website].join('\n');
-    const signature='\n\nRanjith Karuppasamy\nFractional Chief AI & Growth Officer\n'+admin+'\nBook an AI Strategy Call: '+EAW_CALENDAR+'\nLinkedIn: '+EAW_LINKEDIN;
+    const signature='\n\n'+"Best regards,\nRanjith Karuppasamy\nFractional Chief AI & Growth Officer | Dubai, United Arab Emirates\nPhone: +971 50 974 6691\nLinkedIn: https://www.linkedin.com/in/ranjith-karuppasamy/";
     let file,archived;
     if(entry.action!=='CALL'){
       const filename='EAW Report - '+c.name.replace(/[\\/:*?"<>|\r\n]/g,' ').trim()+' - '+Utilities.formatDate(now,'Asia/Dubai','yyyy-MM-dd')+'.pdf';
@@ -169,7 +169,7 @@ function eawFulfill_(entry,id) {
     const ledgerKey='notice:'+id;
     if(!store.getProperty(ledgerKey)){
       MailApp.sendEmail({to:admin,replyTo:admin,name:'Enterprise AI Workforce',subject:'New EAW entry - '+EAW_ACTIONS[entry.action]+' - '+c.name,
-        body:details+'\n\n'+summary+(archived?'\n\nArchived report: '+archived.getUrl():'')+signature,...(file?{attachments:[file]}:{})});
+        body:details+'\n\n'+summary+'\n\nBook an AI Strategy Call: '+EAW_CALENDAR+(archived?'\n\nArchived report: '+archived.getUrl():'')+signature,...(file?{attachments:[file]}:{})});
       store.setProperty(ledgerKey,now.toISOString());
     }
     if(entry.action==='EMAIL' && c.email.toLowerCase()!==admin){
@@ -373,9 +373,9 @@ function eawPdf_(entry,date) {
   ]);
   text(L,y+12,'Recommended next step',14,navy,true);
   y=para(L,y+35,'Discuss the selected workforce and custom requirements in a strategy call. Confirm dependencies, accountable owners and an evidence-based pilot scope.')+12;
-  text(L,y,'Ranjith Karuppasamy | ranjithbabak@gmail.com',10,navy,true);
-  y+=16;button(L,y,352,'Book an AI Strategy Call',EAW_CALENDAR);button(L+362,y,B-362,'LinkedIn Profile',EAW_LINKEDIN,true);
-  y+=65;text(L,y,'Basis and limitations',12,navy,true);
+  button(L,y,352,'Book an AI Strategy Call',EAW_CALENDAR);button(L+362,y,B-362,'LinkedIn Profile',EAW_LINKEDIN,true);
+  y+=57;y=para(L,y,"Best regards,\nRanjith Karuppasamy\nFractional Chief AI & Growth Officer | Dubai, United Arab Emirates\nPhone: +971 50 974 6691\nLinkedIn: https://www.linkedin.com/in/ranjith-karuppasamy/",B,8.5,12,navy);
+  y+=12;text(L,y,'Basis and limitations',12,navy,true);
   para(L,y+17,'Catalogue entries come from the Enterprise AI Workforce registry. Organization and custom inputs come from the request. Review all assumptions before implementation.',B,9,13);
 
   const total=pages.length;
